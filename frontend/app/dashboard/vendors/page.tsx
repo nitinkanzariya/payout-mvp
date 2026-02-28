@@ -5,24 +5,24 @@ import {
   PageHeader,
   Button,
   Spinner,
-  Alert,
   StatusBadge,
 } from "../../components/ui";
+import { toast } from "react-toastify";
 import api from "../../lib/api";
+import { getErrorMessage } from "../../lib/utils";
 import { Vendor, ApiResponse } from "../../types";
 
 export default function VendorsPage() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchVendors = async () => {
       try {
         const res = await api.get<ApiResponse<Vendor[]>>("/vendors");
         setVendors(res.data.data);
-      } catch {
-        setError("Failed to load vendors.");
+      } catch (err: any) {
+        toast.error(getErrorMessage(err, "Failed to load vendors."));
       } finally {
         setLoading(false);
       }
@@ -37,8 +37,6 @@ export default function VendorsPage() {
           <Button variant="primary">+ Add Vendor</Button>
         </Link>
       </PageHeader>
-
-      <Alert type="error" message={error} />
 
       {loading ? (
         <Spinner />
@@ -64,7 +62,7 @@ export default function VendorsPage() {
             <tbody>
               {vendors.map((vendor) => (
                 <tr key={vendor._id}>
-                  <td style={{ color: "var(--text-primary)", fontWeight: 500 }}>
+                  <td className="font-medium text-slate-100">
                     {vendor.name}
                   </td>
                   <td>{vendor.upi_id || "—"}</td>

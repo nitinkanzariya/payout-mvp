@@ -1,8 +1,10 @@
 "use client";
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { PageHeader, Button, Input, Alert, Card } from "../../../components/ui";
+import { PageHeader, Button, Input, Card } from "../../../components/ui";
+import { toast } from "react-toastify";
 import api from "../../../lib/api";
+import { getErrorMessage } from "../../../lib/utils";
 import { VendorFormData } from "../../../types";
 
 export default function AddVendorPage() {
@@ -12,7 +14,6 @@ export default function AddVendorPage() {
     bank_account: "",
     ifsc: "",
   });
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
@@ -22,18 +23,14 @@ export default function AddVendorPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError("");
     setLoading(true);
 
     try {
       await api.post("/vendors", form);
+      toast.success("Vendor created successfully");
       router.push("/dashboard/vendors");
     } catch (err: any) {
-      const msg =
-        err.response?.data?.errors?.[0]?.message ||
-        err.response?.data?.message ||
-        "Failed to create vendor.";
-      setError(msg);
+      toast.error(getErrorMessage(err, "Failed to create vendor."));
     } finally {
       setLoading(false);
     }
@@ -43,8 +40,7 @@ export default function AddVendorPage() {
     <div>
       <PageHeader title="Add Vendor" />
 
-      <Card style={{ maxWidth: "560px" }}>
-        <Alert type="error" message={error} />
+      <Card className="max-w-[560px]">
 
         <form onSubmit={handleSubmit}>
           <Input
@@ -81,7 +77,7 @@ export default function AddVendorPage() {
             onChange={handleChange}
           />
 
-          <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.5rem" }}>
+          <div className="flex gap-3 mt-2">
             <Button type="submit" variant="primary" loading={loading}>
               Create Vendor
             </Button>

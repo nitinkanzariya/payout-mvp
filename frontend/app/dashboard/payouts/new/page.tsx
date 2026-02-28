@@ -8,10 +8,11 @@ import {
   Input,
   Select,
   Textarea,
-  Alert,
   Card,
 } from "../../../components/ui";
+import { toast } from "react-toastify";
 import api from "../../../lib/api";
+import { getErrorMessage } from "../../../lib/utils";
 import { Vendor, PayoutFormData, ApiResponse } from "../../../types";
 
 export default function CreatePayoutPage() {
@@ -22,13 +23,12 @@ export default function CreatePayoutPage() {
     mode: "UPI",
     note: "",
   });
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { user } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (user?.role !== "OPS") {
+    if (user?.role?.toUpperCase() !== "OPS") {
       router.replace("/dashboard/payouts");
       return;
     }
@@ -54,7 +54,6 @@ export default function CreatePayoutPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError("");
     setLoading(true);
 
     try {
@@ -64,19 +63,16 @@ export default function CreatePayoutPage() {
         mode: form.mode,
         note: form.note || undefined,
       });
+      toast.success("Payout created successfully");
       router.push("/dashboard/payouts");
     } catch (err: any) {
-      const msg =
-        err.response?.data?.errors?.[0]?.message ||
-        err.response?.data?.message ||
-        "Failed to create payout.";
-      setError(msg);
+      toast.error(getErrorMessage(err, "Failed to create payout."));
     } finally {
       setLoading(false);
     }
   };
 
-  if (user?.role !== "OPS") return null;
+  if (user?.role?.toUpperCase() !== "OPS") return null;
 
   const vendorOptions = vendors.map((v) => ({ value: v._id, label: v.name }));
   const modeOptions = [
@@ -89,8 +85,7 @@ export default function CreatePayoutPage() {
     <div>
       <PageHeader title="Create Payout" />
 
-      <Card style={{ maxWidth: "560px" }}>
-        <Alert type="error" message={error} />
+      <Card className="max-w-[560px]">
 
         <form onSubmit={handleSubmit}>
           <Select
@@ -133,7 +128,7 @@ export default function CreatePayoutPage() {
             onChange={handleChange}
           />
 
-          <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.5rem" }}>
+          <div className="flex gap-3 mt-2">
             <Button type="submit" variant="primary" loading={loading}>
               Create Payout
             </Button>

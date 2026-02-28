@@ -2,32 +2,31 @@
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../context/AuthContext";
-import { Button, Input, Alert } from "../components/ui";
+import { Button, Input } from "../components/ui";
+import { toast } from "react-toastify";
 import api from "../lib/api";
+import { getErrorMessage } from "../lib/utils";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const router = useRouter();
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError("");
     setLoading(true);
 
     try {
       const res = await api.post("/auth/login", { email, password });
       if (res.data.success) {
+        toast.success("Login successful");
         login(res.data.data.token, res.data.data.user);
         router.push("/dashboard");
       }
     } catch (err: any) {
-      setError(
-        err.response?.data?.message || "Login failed. Please try again.",
-      );
+      toast.error(getErrorMessage(err, "Login failed. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -38,8 +37,6 @@ export default function LoginPage() {
       <div className="login-card">
         <h1>💰 Payout Manager</h1>
         <p className="subtitle">Sign in to your account</p>
-
-        <Alert type="error" message={error} />
 
         <form onSubmit={handleSubmit}>
           <Input
@@ -65,23 +62,8 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        <div
-          style={{
-            marginTop: "1.5rem",
-            padding: "1rem",
-            background: "rgba(99,102,241,0.08)",
-            borderRadius: "8px",
-            fontSize: "0.82rem",
-            color: "var(--text-muted)",
-          }}
-        >
-          <p
-            style={{
-              fontWeight: 600,
-              marginBottom: "0.4rem",
-              color: "var(--text-secondary)",
-            }}
-          >
+        <div className="mt-6 p-4 bg-indigo-50 rounded-lg text-sm text-slate-500">
+          <p className="font-semibold mb-1 text-slate-600">
             Demo Credentials
           </p>
           <p>OPS: ops@demo.com / ops123</p>

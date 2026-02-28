@@ -7,19 +7,18 @@ import {
   PageHeader,
   Button,
   Spinner,
-  Alert,
   StatusBadge,
   Select,
 } from "../../components/ui";
+import { toast } from "react-toastify";
 import api from "../../lib/api";
-import { formatAmount, formatDate } from "../../lib/utils";
+import { formatAmount, formatDate, getErrorMessage } from "../../lib/utils";
 import { Payout, Vendor, ApiResponse } from "../../types";
 
 export default function PayoutsPage() {
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
   const [filterVendor, setFilterVendor] = useState("");
   const { user } = useAuth();
@@ -45,8 +44,8 @@ export default function PayoutsPage() {
       if (filterVendor) params.vendor_id = filterVendor;
       const res = await api.get<ApiResponse<Payout[]>>("/payouts", { params });
       setPayouts(res.data.data);
-    } catch {
-      setError("Failed to load payouts.");
+    } catch (err: any) {
+      toast.error(getErrorMessage(err, "Failed to load payouts."));
     } finally {
       setLoading(false);
     }
@@ -68,14 +67,12 @@ export default function PayoutsPage() {
   return (
     <div>
       <PageHeader title="Payouts">
-        {user?.role === "OPS" && (
+        {user?.role?.toUpperCase() === "OPS" && (
           <Link href="/dashboard/payouts/new">
             <Button variant="primary">+ Create Payout</Button>
           </Link>
         )}
       </PageHeader>
-
-      <Alert type="error" message={error} />
 
       <div className="filters-bar">
         <Select
@@ -97,7 +94,7 @@ export default function PayoutsPage() {
       ) : payouts.length === 0 ? (
         <div className="empty-state card">
           <p>No payouts found</p>
-          {user?.role === "OPS" && (
+          {user?.role?.toUpperCase() === "OPS" && (
             <Link href="/dashboard/payouts/new">
               <Button variant="primary">Create Your First Payout</Button>
             </Link>
@@ -125,10 +122,10 @@ export default function PayoutsPage() {
                     router.push(`/dashboard/payouts/${payout._id}`)
                   }
                 >
-                  <td style={{ color: "var(--text-primary)", fontWeight: 500 }}>
+                  <td className="font-medium text-slate-100">
                     {payout.vendor_id?.name || "Unknown"}
                   </td>
-                  <td style={{ fontWeight: 600, color: "var(--text-primary)" }}>
+                  <td className="font-semibold text-slate-100">
                     {formatAmount(payout.amount)}
                   </td>
                   <td>{payout.mode}</td>

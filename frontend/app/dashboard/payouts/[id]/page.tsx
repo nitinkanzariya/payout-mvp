@@ -6,14 +6,14 @@ import {
   Button,
   Card,
   Spinner,
-  Alert,
-  StatusBadge,
-  PageHeader,
   Modal,
   Textarea,
+  PageHeader,
+  StatusBadge,
 } from "../../../components/ui";
+import { toast } from "react-toastify";
 import api from "../../../lib/api";
-import { formatAmount, formatDateTime } from "../../../lib/utils";
+import { formatAmount, formatDateTime, getErrorMessage } from "../../../lib/utils";
 import { Payout, AuditEntry, ApiResponse } from "../../../types";
 
 interface PayoutDetailResponse {
@@ -39,7 +39,6 @@ export default function PayoutDetailPage({
   const [auditTrail, setAuditTrail] = useState<AuditEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
-  const [error, setError] = useState("");
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
   const { user } = useAuth();
@@ -57,8 +56,8 @@ export default function PayoutDetailPage({
       );
       setPayout(res.data.data.payout);
       setAuditTrail(res.data.data.auditTrail);
-    } catch {
-      setError("Failed to load payout details.");
+    } catch (err: any) {
+      toast.error(getErrorMessage(err, "Failed to load payout details."));
     } finally {
       setLoading(false);
     }
@@ -66,26 +65,27 @@ export default function PayoutDetailPage({
 
   const handleAction = async (action: "submit" | "approve" | "reject") => {
     setActionLoading(true);
-    setError("");
 
     try {
       if (action === "reject") {
         if (!rejectReason.trim()) {
-          setError("Rejection reason is required.");
+          toast.error("Rejection reason is required.");
           setActionLoading(false);
           return;
         }
         await api.post(`/payouts/${id}/reject`, {
           decision_reason: rejectReason,
         });
+        toast.success("Payout rejected");
         setShowRejectModal(false);
         setRejectReason("");
       } else {
         await api.post(`/payouts/${id}/${action}`);
+        toast.success(`Payout ${action}d successfully`);
       }
       await fetchPayout();
     } catch (err: any) {
-      setError(err.response?.data?.message || `Failed to ${action} payout.`);
+      toast.error(getErrorMessage(err, `Failed to ${action} payout.`));
     } finally {
       setActionLoading(false);
     }
@@ -96,7 +96,7 @@ export default function PayoutDetailPage({
   if (!payout) {
     return (
       <Card>
-        <Alert type="error" message="Payout not found." />
+        <div className="text-red-500 p-4">Payout not found.</div>
         <Button
           variant="ghost"
           onClick={() => router.push("/dashboard/payouts")}
@@ -107,9 +107,9 @@ export default function PayoutDetailPage({
     );
   }
 
-  const canSubmit = user?.role === "OPS" && payout.status === "Draft";
-  const canApprove = user?.role === "FINANCE" && payout.status === "Submitted";
-  const canReject = user?.role === "FINANCE" && payout.status === "Submitted";
+  const canSubmit = user?.role?.toUpperCase() === "OPS" && payout.status === "Draft";
+  const canApprove = user?.role?.toUpperCase() === "FINANCE" && payout.status === "Submitted";
+  const canReject = user?.role?.toUpperCase() === "FINANCE" && payout.status === "Submitted";
 
   return (
     <div>
@@ -122,31 +122,14 @@ export default function PayoutDetailPage({
         </Button>
       </PageHeader>
 
-      <Alert type="error" message={error} />
-
       {/* Payout Info Card */}
-      <Card style={{ marginBottom: "1.5rem" }}>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            marginBottom: "1.25rem",
-            flexWrap: "wrap",
-            gap: "0.75rem",
-          }}
-        >
+      <Card className="mb-6">
+        <div className="flex justify-between items-start mb-5 flex-wrap gap-3">
           <div>
-            <h2 style={{ fontSize: "1.3rem", fontWeight: 700 }}>
+            <h2 className="text-xl font-bold">
               {formatAmount(payout.amount)}
             </h2>
-            <p
-              style={{
-                color: "var(--text-muted)",
-                fontSize: "0.85rem",
-                marginTop: "0.2rem",
-              }}
-            >
+            <p className="text-slate-500 text-sm mt-1">
               to {payout.vendor_id?.name || "Unknown Vendor"}
             </p>
           </div>
@@ -223,13 +206,11 @@ export default function PayoutDetailPage({
 
       {/* Audit Trail Card */}
       <Card>
-        <h3
-          style={{ fontSize: "1rem", fontWeight: 600, marginBottom: "1.25rem" }}
-        >
+        <h3 className="text-base font-semibold mb-5">
           📋 Audit Trail
         </h3>
         {auditTrail.length === 0 ? (
-          <p style={{ color: "var(--text-muted)" }}>
+          <p className="text-slate-500">
             No audit history available.
           </p>
         ) : (
@@ -245,10 +226,7 @@ export default function PayoutDetailPage({
                   {formatDateTime(item.createdAt)}
                 </div>
                 {item.note && (
-                  <div
-                    className="audit-meta"
-                    style={{ marginTop: "0.3rem", fontStyle: "italic" }}
-                  >
+                  <div className="audit-meta mt-1 italic">
                     &ldquo;{item.note}&rdquo;
                   </div>
                 )}
@@ -264,13 +242,7 @@ export default function PayoutDetailPage({
         onClose={() => setShowRejectModal(false)}
         title="Reject Payout"
       >
-        <p
-          style={{
-            color: "var(--text-muted)",
-            fontSize: "0.88rem",
-            marginBottom: "1rem",
-          }}
-        >
+        <p className="text-slate-500 text-sm mb-4">
           Please provide a reason for rejecting this payout of{" "}
           {formatAmount(payout.amount)}.
         </p>
@@ -283,7 +255,7 @@ export default function PayoutDetailPage({
           onChange={(e) => setRejectReason(e.target.value)}
           required
         />
-        <div style={{ display: "flex", gap: "0.75rem" }}>
+        <div className="flex gap-3">
           <Button
             variant="danger"
             onClick={() => handleAction("reject")}
@@ -310,15 +282,9 @@ interface DetailItemProps {
 
 function DetailItem({ label, value, fullWidth, danger }: DetailItemProps) {
   return (
-    <div
-      className="detail-item"
-      style={fullWidth ? { gridColumn: "span 2" } : undefined}
-    >
+    <div className={`detail-item ${fullWidth ? "col-span-2" : ""}`}>
       <div className="detail-label">{label}</div>
-      <div
-        className="detail-value"
-        style={danger ? { color: "var(--danger)" } : undefined}
-      >
+      <div className={`detail-value ${danger ? "text-red-500 font-medium" : ""}`}>
         {value}
       </div>
     </div>

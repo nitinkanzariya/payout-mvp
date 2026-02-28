@@ -6,7 +6,10 @@ const authorize = (...allowedRoles) => {
       throw ApiError.unauthorized("Authentication required.");
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
+    const userRole = req.user.role?.toUpperCase();
+    const upperAllowedRoles = allowedRoles.map((r) => r.toUpperCase());
+
+    if (!upperAllowedRoles.includes(userRole)) {
       throw ApiError.forbidden(
         `Access denied. Required role: ${allowedRoles.join(" or ")}. Your role: ${req.user.role}.`,
       );

@@ -22,3 +22,14 @@ export const formatDateTime = (dateStr: string): string => {
     minute: "2-digit",
   });
 };
+
+export const getErrorMessage = (
+  err: any,
+  defaultMessage: string = "An error occurred"
+): string => {
+  const data = err?.response?.data;
+  if (data?.errors && Array.isArray(data.errors) && data.errors.length > 0) {
+    return data.errors.map((e: any) => e.message).join(", ");
+  }
+  return data?.message || err?.message || defaultMessage;
+};

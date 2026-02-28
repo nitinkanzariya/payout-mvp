@@ -70,7 +70,7 @@ export default function DashboardPage() {
           Quick Actions
         </h3>
         <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-          {user?.role === "OPS" && (
+          {user?.role?.toUpperCase() === "OPS" && (
             <>
               <Link href="/dashboard/payouts/new">
                 <Button variant="primary">+ Create Payout</Button>
